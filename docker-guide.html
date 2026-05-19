@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker Integration Guide — Spring Boot REST API</title>
+  <style>
+    :root {
+      --blue:    #2563eb;
+      --blue-lt: #dbeafe;
+      --green:   #16a34a;
+      --green-lt:#dcfce7;
+      --orange:  #ea580c;
+      --orange-lt:#ffedd5;
+      --purple:  #7c3aed;
+      --purple-lt:#ede9fe;
+      --gray:    #374151;
+      --gray-lt: #f3f4f6;
+      --border:  #e5e7eb;
+      --text:    #111827;
+      --muted:   #6b7280;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: #f9fafb;
+      line-height: 1.7;
+    }
+
+    /* ── Layout ── */
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: white;
+      padding: 3rem 2rem 2.5rem;
+      text-align: center;
+    }
+    header h1 { font-size: 2.2rem; font-weight: 700; margin-bottom: .5rem; }
+    header p  { font-size: 1.05rem; opacity: .85; }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 999px;
+      padding: .25rem .9rem;
+      font-size: .8rem;
+      margin-top: 1rem;
+    }
+
+    nav {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: .75rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    nav a {
+      color: var(--blue);
+      text-decoration: none;
+      font-size: .9rem;
+      font-weight: 500;
+    }
+    nav a:hover { text-decoration: underline; }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 5rem;
+    }
+
+    section { margin-bottom: 3.5rem; }
+
+    h2 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      padding-bottom: .5rem;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+    h2 .icon {
+      width: 2rem; height: 2rem;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    h3 { font-size: 1.1rem; font-weight: 600; margin: 1.5rem 0 .5rem; color: var(--gray); }
+
+    p { margin-bottom: .75rem; }
+
+    /* ── Code blocks ── */
+    .code-block {
+      background: #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1rem 0;
+      font-size: .87rem;
+    }
+    .code-header {
+      background: #334155;
+      padding: .5rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      font-size: .8rem;
+      color: #94a3b8;
+      font-family: monospace;
+    }
+    .code-header .filename { color: #e2e8f0; font-weight: 600; }
+    .code-header .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #475569;
+    }
+    pre {
+      padding: 1.25rem 1.25rem;
+      overflow-x: auto;
+      color: #e2e8f0;
+      line-height: 1.7;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    /* inline code */
+    code {
+      background: #1e293b;
+      color: #93c5fd;
+      padding: .15em .45em;
+      border-radius: 4px;
+      font-size: .88em;
+      font-family: "JetBrains Mono", Consolas, monospace;
+    }
+
+    /* ── Callout boxes ── */
+    .callout {
+      border-left: 4px solid;
+      border-radius: 0 8px 8px 0;
+      padding: .9rem 1.1rem;
+      margin: 1rem 0;
+      font-size: .94rem;
+    }
+    .callout.info   { border-color: var(--blue);   background: var(--blue-lt);   }
+    .callout.tip    { border-color: var(--green);  background: var(--green-lt);  }
+    .callout.warn   { border-color: var(--orange); background: var(--orange-lt); }
+    .callout strong { display: block; margin-bottom: .25rem; }
+
+    /* ── Annotation table ── */
+    .ann-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      font-size: .9rem;
+    }
+    .ann-table th {
+      background: var(--gray-lt);
+      text-align: left;
+      padding: .6rem .9rem;
+      border: 1px solid var(--border);
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+    }
+    .ann-table td {
+      padding: .65rem .9rem;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .ann-table tr:hover td { background: #f8fafc; }
+    .ann-table .line-num {
+      font-family: monospace;
+      font-size: .82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .ann-table .snippet {
+      font-family: monospace;
+      font-size: .82rem;
+      background: #1e293b;
+      color: #93c5fd;
+      padding: .2em .5em;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .ann-table .explain { color: var(--gray); }
+
+    /* ── Step list ── */
+    .steps { counter-reset: step; list-style: none; padding: 0; }
+    .steps li {
+      counter-increment: step;
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .steps li::before {
+      content: counter(step);
+      background: var(--blue);
+      color: white;
+      font-weight: 700;
+      font-size: .85rem;
+      min-width: 1.8rem; height: 1.8rem;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: .15rem;
+    }
+
+    /* ── Command block ── */
+    .cmd {
+      background: #0f172a;
+      color: #4ade80;
+      font-family: monospace;
+      font-size: .9rem;
+      padding: .75rem 1rem;
+      border-radius: 8px;
+      margin: .5rem 0 1rem;
+      overflow-x: auto;
+    }
+    .cmd .prompt { color: #64748b; }
+
+    /* ── Port / URL pills ── */
+    .pill {
+      display: inline-block;
+      padding: .2em .65em;
+      border-radius: 999px;
+      font-size: .8rem;
+      font-weight: 600;
+    }
+    .pill.port { background: var(--purple-lt); color: var(--purple); }
+    .pill.url  { background: var(--green-lt);  color: var(--green);  }
+
+    /* ── Diagram ── */
+    .diagram-wrap {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem 1rem;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+    }
+
+    svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+    /* ── File tree ── */
+    .filetree {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      font-family: monospace;
+      font-size: .88rem;
+      line-height: 2;
+    }
+    .filetree .dir  { color: #93c5fd; }
+    .filetree .new  { color: #4ade80; font-weight: 700; }
+    .filetree .mute { color: #64748b; }
+
+    /* ── Two-col layout ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin: 1rem 0; }
+    @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+    }
+    .card h4 { font-size: .95rem; margin-bottom: .4rem; }
+    .card p  { font-size: .88rem; color: var(--muted); margin: 0; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .82rem;
+      padding: 2rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ HEADER -->
+<header>
+  <h1>Docker Integration Guide</h1>
+  <p>Step-by-step walkthrough of containerising the Spring Boot REST API</p>
+  <span class="badge">Spring Boot 3.2 · Java 17 · Maven · H2 · Docker</span>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ NAV -->
+<nav>
+  <a href="#overview">Overview</a>
+  <a href="#diagram">Architecture Diagram</a>
+  <a href="#dockerfile">Dockerfile</a>
+  <a href="#compose">docker-compose.yml</a>
+  <a href="#dockerignore">.dockerignore</a>
+  <a href="#howto">How to Run</a>
+  <a href="#urls">Endpoints</a>
+  <a href="#cheatsheet">Cheat Sheet</a>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════════════ OVERVIEW -->
+<section id="overview">
+  <h2><span class="icon" style="background:var(--blue-lt);color:var(--blue)">📦</span> What We Added &amp; Why</h2>
+
+  <p>Docker lets you bundle your application and every dependency it needs — Java runtime, config, everything — into a single portable <strong>image</strong>. That image runs as a <strong>container</strong> on any machine that has Docker installed, eliminating the classic "works on my machine" problem.</p>
+
+  <p>Three files were added to the project root:</p>
+
+  <div class="filetree">
+    <span class="dir">my-project/</span><br>
+    &nbsp;&nbsp;├── src/<br>
+    &nbsp;&nbsp;├── pom.xml<br>
+    &nbsp;&nbsp;<span class="new">├── Dockerfile          ← describes how to build the image</span><br>
+    &nbsp;&nbsp;<span class="new">├── docker-compose.yml  ← runs the image as a service</span><br>
+    &nbsp;&nbsp;<span class="new">└── .dockerignore       ← tells Docker what NOT to copy</span>
+  </div>
+
+  <div class="two-col" style="margin-top:1.25rem">
+    <div class="card">
+      <h4>Without Docker</h4>
+      <p>You need Java 17 + Maven installed locally. Works only if versions match. Hard to share with teammates.</p>
+    </div>
+    <div class="card">
+      <h4>With Docker</h4>
+      <p>One command starts everything. Zero local Java/Maven required. Identical environment everywhere.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ DIAGRAM -->
+<section id="diagram">
+  <h2><span class="icon" style="background:var(--purple-lt);color:var(--purple)">🗺</span> Architecture Diagram</h2>
+  <p>The diagram below shows the two-stage build pipeline that turns your source code into a running container.</p>
+
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 860 520" width="100%" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- ── background lanes ── -->
+      <!-- Lane: Your Machine -->
+      <rect x="10" y="10" width="840" height="100" rx="10" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+      <text x="25" y="32" font-size="11" fill="#16a34a" font-weight="600">YOUR MACHINE (docker compose up --build)</text>
+
+      <!-- Lane: Build Stage -->
+      <rect x="10" y="130" width="840" height="160" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+      <text x="25" y="152" font-size="11" fill="#2563eb" font-weight="600">DOCKER BUILD — Stage 1 · maven:3.9-eclipse-temurin-17 (Build image)</text>
+
+      <!-- Lane: Runtime Stage -->
+      <rect x="10" y="310" width="840" height="160" rx="10" fill="#faf5ff" stroke="#ddd6fe" stroke-width="1.5"/>
+      <text x="25" y="332" font-size="11" fill="#7c3aed" font-weight="600">DOCKER BUILD — Stage 2 · eclipse-temurin:17-jre-jammy (Runtime image)</text>
+
+      <!-- Lane: Running container -->
+      <rect x="10" y="488" width="840" height="22" rx="6" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+      <text x="25" y="503" font-size="11" fill="#ea580c" font-weight="600">RUNNING CONTAINER — port 8080 exposed to host</text>
+
+      <!-- ── nodes YOUR MACHINE ── -->
+      <!-- source code box -->
+      <rect x="30" y="45" width="130" height="52" rx="8" fill="white" stroke="#86efac" stroke-width="1.5"/>
+      <text x="95" y="67" text-anchor="middle" font-size="12" font-weight="600" fill="#15803d">Source Code</text>
+      <text x="95" y="83" text-anchor="middle" font-size="10" fill="#6b7280">src/ + pom.xml</text>
+
+      <!-- .dockerignore box -->
+      <rect x="200" y="45" width="130" height="52" rx="8" fill="white" stroke="#86efac" stroke-width="1.5"/>
+      <text x="265" y="67" text-anchor="middle" font-size="12" font-weight="600" fill="#15803d">.dockerignore</text>
+      <text x="265" y="83" text-anchor="middle" font-size="10" fill="#6b7280">filters build context</text>
+
+      <!-- Dockerfile box -->
+      <rect x="370" y="45" width="130" height="52" rx="8" fill="white" stroke="#86efac" stroke-width="1.5"/>
+      <text x="435" y="67" text-anchor="middle" font-size="12" font-weight="600" fill="#15803d">Dockerfile</text>
+      <text x="435" y="83" text-anchor="middle" font-size="10" fill="#6b7280">build instructions</text>
+
+      <!-- docker-compose box -->
+      <rect x="540" y="45" width="150" height="52" rx="8" fill="white" stroke="#86efac" stroke-width="1.5"/>
+      <text x="615" y="67" text-anchor="middle" font-size="12" font-weight="600" fill="#15803d">docker-compose.yml</text>
+      <text x="615" y="83" text-anchor="middle" font-size="10" fill="#6b7280">service config</text>
+
+      <!-- ── STAGE 1 nodes ── -->
+      <!-- dependency cache -->
+      <rect x="30" y="165" width="155" height="72" rx="8" fill="white" stroke="#bfdbfe" stroke-width="1.5"/>
+      <text x="107" y="189" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8">mvn dependency</text>
+      <text x="107" y="205" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8">:go-offline</text>
+      <text x="107" y="221" text-anchor="middle" font-size="10" fill="#6b7280">cache all deps in layer</text>
+
+      <!-- mvn package -->
+      <rect x="230" y="165" width="155" height="72" rx="8" fill="white" stroke="#bfdbfe" stroke-width="1.5"/>
+      <text x="307" y="189" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8">mvn package</text>
+      <text x="307" y="205" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8">-DskipTests</text>
+      <text x="307" y="221" text-anchor="middle" font-size="10" fill="#6b7280">compile → fat JAR</text>
+
+      <!-- fat JAR output -->
+      <rect x="440" y="165" width="190" height="72" rx="8" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="535" y="189" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">springboot-rest-api</text>
+      <text x="535" y="205" text-anchor="middle" font-size="12" font-weight="600" fill="#1e40af">-1.0.0.jar</text>
+      <text x="535" y="221" text-anchor="middle" font-size="10" fill="#6b7280">target/ (fat JAR ~30 MB)</text>
+
+      <!-- ── STAGE 2 nodes ── -->
+      <!-- JRE base -->
+      <rect x="30" y="345" width="180" height="72" rx="8" fill="white" stroke="#ddd6fe" stroke-width="1.5"/>
+      <text x="120" y="369" text-anchor="middle" font-size="12" font-weight="600" fill="#6d28d9">eclipse-temurin</text>
+      <text x="120" y="385" text-anchor="middle" font-size="12" font-weight="600" fill="#6d28d9">:17-jre-jammy</text>
+      <text x="120" y="401" text-anchor="middle" font-size="10" fill="#6b7280">lean JRE base (~180 MB)</text>
+
+      <!-- COPY jar -->
+      <rect x="255" y="345" width="155" height="72" rx="8" fill="white" stroke="#ddd6fe" stroke-width="1.5"/>
+      <text x="332" y="369" text-anchor="middle" font-size="12" font-weight="600" fill="#6d28d9">COPY --from=build</text>
+      <text x="332" y="385" text-anchor="middle" font-size="12" font-weight="600" fill="#6d28d9">app.jar</text>
+      <text x="332" y="401" text-anchor="middle" font-size="10" fill="#6b7280">only the JAR crosses over</text>
+
+      <!-- spring user -->
+      <rect x="455" y="345" width="155" height="72" rx="8" fill="white" stroke="#ddd6fe" stroke-width="1.5"/>
+      <text x="532" y="369" text-anchor="middle" font-size="12" font-weight="600" fill="#6d28d9">USER spring</text>
+      <text x="532" y="385" text-anchor="middle" font-size="10" fill="#6b7280">non-root for security</text>
+
+      <!-- final image badge -->
+      <rect x="655" y="330" width="170" height="100" rx="10" fill="#7c3aed" stroke="#6d28d9" stroke-width="2"/>
+      <text x="740" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="white">Final Image</text>
+      <text x="740" y="377" text-anchor="middle" font-size="11" fill="#e9d5ff">springboot-rest-api</text>
+      <text x="740" y="395" text-anchor="middle" font-size="11" fill="#e9d5ff">~210 MB total</text>
+      <text x="740" y="413" text-anchor="middle" font-size="10" fill="#c4b5fd">No Maven, no src code</text>
+
+      <!-- ── ARROWS ── -->
+      <!-- Source → Stage 1 mvn dep -->
+      <line x1="95" y1="97" x2="95" y2="165" stroke="#86efac" stroke-width="2" marker-end="url(#arr-green)"/>
+      <!-- pom.xml → mvn dep label -->
+      <text x="100" y="135" font-size="10" fill="#16a34a">COPY pom.xml</text>
+
+      <!-- mvn dep → mvn package -->
+      <line x1="185" y1="201" x2="230" y2="201" stroke="#93c5fd" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+      <!-- src → mvn package -->
+      <line x1="95" y1="97" x2="307" y2="165" stroke="#86efac" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr-green)"/>
+      <text x="175" y="152" font-size="9" fill="#16a34a">COPY src/</text>
+
+      <!-- mvn package → fat jar -->
+      <line x1="385" y1="201" x2="440" y2="201" stroke="#93c5fd" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+      <!-- fat jar → COPY stage2 -->
+      <line x1="535" y1="237" x2="332" y2="345" stroke="#a78bfa" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arr-purple)"/>
+      <text x="395" y="298" font-size="10" fill="#7c3aed">COPY --from=build</text>
+
+      <!-- JRE → COPY -->
+      <line x1="210" y1="381" x2="255" y2="381" stroke="#c4b5fd" stroke-width="2" marker-end="url(#arr-purple)"/>
+
+      <!-- COPY → USER -->
+      <line x1="410" y1="381" x2="455" y2="381" stroke="#c4b5fd" stroke-width="2" marker-end="url(#arr-purple)"/>
+
+      <!-- USER → Final image -->
+      <line x1="610" y1="381" x2="655" y2="381" stroke="#c4b5fd" stroke-width="2" marker-end="url(#arr-purple)"/>
+
+      <!-- Final image → container -->
+      <line x1="740" y1="430" x2="740" y2="488" stroke="#fb923c" stroke-width="2" marker-end="url(#arr-orange)"/>
+      <text x="748" y="462" font-size="10" fill="#ea580c">docker run / compose up</text>
+
+      <!-- compose → container -->
+      <line x1="615" y1="97" x2="615" y2="488" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-orange)"/>
+      <text x="620" y="300" font-size="10" fill="#ea580c">orchestrates</text>
+
+      <!-- arrowhead markers -->
+      <defs>
+        <marker id="arr-green"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#16a34a"/>
+        </marker>
+        <marker id="arr-blue"   markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#2563eb"/>
+        </marker>
+        <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#7c3aed"/>
+        </marker>
+        <marker id="arr-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#ea580c"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="callout info">
+    <strong>Key insight — Multi-Stage Build</strong>
+    Stage 1 uses a full Maven + JDK image (large) to compile. Stage 2 copies only the finished JAR into a small JRE-only image. Maven, the JDK, and your source code are <em>never included</em> in the image you ship.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ DOCKERFILE -->
+<section id="dockerfile">
+  <h2><span class="icon" style="background:var(--blue-lt);color:var(--blue)">🐳</span> Dockerfile — Line by Line</h2>
+
+  <p>The <code>Dockerfile</code> is the recipe Docker follows to build an image. Ours uses a <strong>multi-stage build</strong> — two <code>FROM</code> instructions — to keep the final image lean.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="filename">Dockerfile</span>
+    </div>
+    <pre><span style="color:#64748b"># ── Build stage ───────────────────────────────────────────────</span>
+<span style="color:#f472b6">FROM</span> <span style="color:#4ade80">maven:3.9-eclipse-temurin-17</span> <span style="color:#f472b6">AS</span> <span style="color:#fbbf24">build</span>
+<span style="color:#f472b6">WORKDIR</span> /app
+
+<span style="color:#64748b"># Cache dependencies before copying source</span>
+<span style="color:#f472b6">COPY</span> pom.xml .
+<span style="color:#f472b6">RUN</span> mvn dependency:go-offline -q
+
+<span style="color:#f472b6">COPY</span> src ./src
+<span style="color:#f472b6">RUN</span> mvn package -DskipTests -q
+
+<span style="color:#64748b"># ── Runtime stage ─────────────────────────────────────────────</span>
+<span style="color:#f472b6">FROM</span> <span style="color:#4ade80">eclipse-temurin:17-jre-jammy</span>
+<span style="color:#f472b6">WORKDIR</span> /app
+
+<span style="color:#f472b6">RUN</span> addgroup --system spring &amp;&amp; adduser --system --ingroup spring spring
+<span style="color:#f472b6">USER</span> spring
+
+<span style="color:#f472b6">COPY</span> --from=<span style="color:#fbbf24">build</span> /app/target/springboot-rest-api-1.0.0.jar app.jar
+
+<span style="color:#f472b6">EXPOSE</span> <span style="color:#fbbf24">8080</span>
+
+<span style="color:#f472b6">ENTRYPOINT</span> ["java", "-jar", "app.jar"]</pre>
+  </div>
+
+  <h3>Stage 1 — Build</h3>
+  <table class="ann-table">
+    <thead>
+      <tr><th>#</th><th>Instruction</th><th>Explanation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="line-num">1</td>
+        <td><span class="snippet">FROM maven:3.9-eclipse-temurin-17 AS build</span></td>
+        <td class="explain">Pull the official Maven 3.9 image that already contains the JDK 17. Name this stage <em>build</em> so Stage 2 can reference it. This image is ~500 MB — it is only used during build, never shipped.</td>
+      </tr>
+      <tr>
+        <td class="line-num">2</td>
+        <td><span class="snippet">WORKDIR /app</span></td>
+        <td class="explain">Set the working directory inside the container to <code>/app</code>. All subsequent <code>COPY</code> and <code>RUN</code> commands operate here. Docker creates the directory if it doesn't exist.</td>
+      </tr>
+      <tr>
+        <td class="line-num">3</td>
+        <td><span class="snippet">COPY pom.xml .</span></td>
+        <td class="explain">Copy only <code>pom.xml</code> first (not the source yet). This is the <strong>dependency-cache trick</strong>: if <code>pom.xml</code> hasn't changed, Docker reuses the cached layer from the next step.</td>
+      </tr>
+      <tr>
+        <td class="line-num">4</td>
+        <td><span class="snippet">RUN mvn dependency:go-offline -q</span></td>
+        <td class="explain">Download all Maven dependencies declared in <code>pom.xml</code> into the image layer. The <code>-q</code> flag suppresses verbose output. Because this runs after the <code>pom.xml</code> copy, changing only your source code won't re-download deps — huge build-time saving.</td>
+      </tr>
+      <tr>
+        <td class="line-num">5</td>
+        <td><span class="snippet">COPY src ./src</span></td>
+        <td class="explain">Now copy the actual source code. This layer changes every time you edit any file in <code>src/</code>, but it doesn't invalidate the dependency layer above.</td>
+      </tr>
+      <tr>
+        <td class="line-num">6</td>
+        <td><span class="snippet">RUN mvn package -DskipTests -q</span></td>
+        <td class="explain">Compile and package the application into a fat JAR under <code>target/springboot-rest-api-1.0.0.jar</code>. <code>-DskipTests</code> skips unit tests to keep the build fast (run tests in CI separately). <code>-q</code> quiets output.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Stage 2 — Runtime</h3>
+  <table class="ann-table">
+    <thead>
+      <tr><th>#</th><th>Instruction</th><th>Explanation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="line-num">7</td>
+        <td><span class="snippet">FROM eclipse-temurin:17-jre-jammy</span></td>
+        <td class="explain">Start fresh from a <strong>JRE-only</strong> base image (Ubuntu Jammy). Contains just enough Java to <em>run</em> a JAR — no compiler, no Maven. Result: ~180 MB instead of ~500 MB.</td>
+      </tr>
+      <tr>
+        <td class="line-num">8</td>
+        <td><span class="snippet">WORKDIR /app</span></td>
+        <td class="explain">Same as Stage 1 — set the working directory for this fresh stage.</td>
+      </tr>
+      <tr>
+        <td class="line-num">9</td>
+        <td><span class="snippet">RUN addgroup ... &amp;&amp; adduser ...</span></td>
+        <td class="explain">Create a non-root system group <em>spring</em> and user <em>spring</em>. Running as root inside a container is a security risk — if the process is compromised, an attacker gets root on the host too.</td>
+      </tr>
+      <tr>
+        <td class="line-num">10</td>
+        <td><span class="snippet">USER spring</span></td>
+        <td class="explain">Switch to the non-root user for all subsequent commands, including <code>ENTRYPOINT</code>. Everything from here on runs with minimal privileges.</td>
+      </tr>
+      <tr>
+        <td class="line-num">11</td>
+        <td><span class="snippet">COPY --from=build /app/target/...jar app.jar</span></td>
+        <td class="explain">The cross-stage handoff. Copy <em>only</em> the compiled JAR from Stage 1 (<code>build</code>) into this runtime image. Source code, Maven cache, and the JDK are left behind — they don't exist in this layer.</td>
+      </tr>
+      <tr>
+        <td class="line-num">12</td>
+        <td><span class="snippet">EXPOSE 8080</span></td>
+        <td class="explain">Documents that the container listens on port 8080. This is metadata only — it doesn't actually open the port. Port mapping happens in <code>docker-compose.yml</code> or <code>docker run -p</code>.</td>
+      </tr>
+      <tr>
+        <td class="line-num">13</td>
+        <td><span class="snippet">ENTRYPOINT ["java", "-jar", "app.jar"]</span></td>
+        <td class="explain">The command that runs when the container starts. Uses exec form (JSON array) rather than shell form so signals like <code>SIGTERM</code> are passed directly to the Java process — clean graceful shutdown.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>Why does layer order matter?</strong>
+    Docker caches each instruction as a layer. If a layer's inputs haven't changed, Docker reuses the cache and skips re-running it. Copying <code>pom.xml</code> before <code>src/</code> means a code change only re-runs the compile step, not the slow dependency download.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ COMPOSE -->
+<section id="compose">
+  <h2><span class="icon" style="background:var(--green-lt);color:var(--green)">⚙</span> docker-compose.yml — Line by Line</h2>
+
+  <p>Docker Compose is a tool that lets you define and run one or more containers together using a single YAML file. Even with just one service, it saves you from memorising long <code>docker run</code> commands.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="filename">docker-compose.yml</span>
+    </div>
+    <pre>services:
+  <span style="color:#4ade80">api</span>:
+    build: .
+    container_name: <span style="color:#fbbf24">springboot-rest-api</span>
+    ports:
+      - "<span style="color:#f472b6">8080</span>:<span style="color:#4ade80">8080</span>"
+    environment:
+      - <span style="color:#fbbf24">SPRING_PROFILES_ACTIVE</span>=default
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api-docs || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped</pre>
+  </div>
+
+  <table class="ann-table">
+    <thead>
+      <tr><th>Key</th><th>Value</th><th>Explanation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="snippet">services</span></td>
+        <td>—</td>
+        <td class="explain">The top-level key that lists every container you want to run. Each child is one service (container).</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">api</span></td>
+        <td>service name</td>
+        <td class="explain">The logical name for this service. Used internally by Compose (e.g., for networking between services). Can be anything meaningful.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">build: .</span></td>
+        <td>current directory</td>
+        <td class="explain">Build the image from the <code>Dockerfile</code> in the current directory (<code>.</code>) rather than pulling a pre-built image from Docker Hub. Compose automatically finds and runs the Dockerfile.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">container_name</span></td>
+        <td>springboot-rest-api</td>
+        <td class="explain">Give the running container a predictable name. Without this, Compose auto-generates a name like <code>my-project-api-1</code>. A fixed name makes it easy to reference in <code>docker logs</code>, <code>docker exec</code>, etc.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">ports</span></td>
+        <td>"8080:8080"</td>
+        <td class="explain">Map <span class="pill port">host port 8080</span> → <span class="pill port">container port 8080</span>. Format is <code>HOST:CONTAINER</code>. This is what makes <code>localhost:8080</code> work from your browser — traffic is forwarded into the container.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">environment</span></td>
+        <td>SPRING_PROFILES_ACTIVE=default</td>
+        <td class="explain">Inject environment variables into the container at runtime. Spring Boot reads <code>SPRING_PROFILES_ACTIVE</code> to decide which <code>application-{profile}.properties</code> to load. Change to <code>prod</code> to activate production settings without rebuilding.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">healthcheck.test</span></td>
+        <td>wget /api-docs</td>
+        <td class="explain">A command Docker runs inside the container to check if the service is ready. Hits the OpenAPI docs endpoint — if it returns HTTP 200 the container is <em>healthy</em>. Docker won't route traffic to an unhealthy container.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">healthcheck.interval</span></td>
+        <td>30s</td>
+        <td class="explain">How often to run the health check. Every 30 seconds Docker pings the endpoint.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">healthcheck.timeout</span></td>
+        <td>10s</td>
+        <td class="explain">If the health check command takes longer than 10 seconds, it is considered failed.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">healthcheck.retries</span></td>
+        <td>3</td>
+        <td class="explain">After 3 consecutive failures the container is marked <em>unhealthy</em>.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">healthcheck.start_period</span></td>
+        <td>40s</td>
+        <td class="explain">Grace period after the container starts before health checks count as failures. The JVM takes a few seconds to warm up — this prevents false negatives during startup.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">restart: unless-stopped</span></td>
+        <td>auto-restart policy</td>
+        <td class="explain">Automatically restart the container if it crashes, unless you explicitly stop it with <code>docker compose stop</code>. Useful for keeping the service running after system reboots or JVM crashes.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <strong>Ports: HOST:CONTAINER</strong>
+    <code>"3000:8080"</code> would map your laptop's port 3000 to the container's internal port 8080. You'd visit <code>localhost:3000</code> even though Spring Boot still listens on 8080 inside the container.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ DOCKERIGNORE -->
+<section id="dockerignore">
+  <h2><span class="icon" style="background:var(--orange-lt);color:var(--orange)">🚫</span> .dockerignore — Line by Line</h2>
+
+  <p>Works exactly like <code>.gitignore</code> but for Docker. When you run <code>docker build</code>, Docker sends everything in the directory to the Docker daemon as the <strong>build context</strong>. <code>.dockerignore</code> excludes files you don't need, making the build faster and keeping secrets out of images.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="filename">.dockerignore</span>
+    </div>
+    <pre>target/
+.idea/
+*.iml
+*.md
+.gitignore
+docker-compose.yml</pre>
+  </div>
+
+  <table class="ann-table">
+    <thead>
+      <tr><th>Pattern</th><th>What it excludes</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="snippet">target/</span></td>
+        <td>Maven build output folder</td>
+        <td class="explain">Contains compiled classes and JARs from your local machine. The Dockerfile compiles fresh inside Docker — local build artifacts would conflict and bloat the context (can be hundreds of MB).</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">.idea/</span></td>
+        <td>IntelliJ IDEA project settings</td>
+        <td class="explain">IDE-specific files. Completely irrelevant at runtime. Excluding them shaves off context size and avoids leaking IDE config into images.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">*.iml</span></td>
+        <td>IntelliJ module files</td>
+        <td class="explain">Same reason — IDE metadata that has no value inside a container.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">*.md</span></td>
+        <td>Markdown documentation files</td>
+        <td class="explain">README, guides, etc. are human-readable docs — they don't belong inside a production image.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">.gitignore</span></td>
+        <td>Git ignore rules</td>
+        <td class="explain">Git tooling file not needed at runtime.</td>
+      </tr>
+      <tr>
+        <td><span class="snippet">docker-compose.yml</span></td>
+        <td>Compose config itself</td>
+        <td class="explain">The compose file is for orchestration, not execution — no reason to bake it into the image.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>Important — what to always add to .dockerignore</strong>
+    Always exclude <code>.env</code> files, credentials, <code>*.pem</code> keys, and <code>node_modules/</code> (for Node projects). Even if you don't COPY them explicitly, a large build context slows every build. Secrets accidentally included in a layer are very hard to purge.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ HOW TO RUN -->
+<section id="howto">
+  <h2><span class="icon" style="background:var(--green-lt);color:var(--green)">▶</span> How to Run — Step by Step</h2>
+
+  <ol class="steps">
+    <li>
+      <div>
+        <strong>Make sure Docker Desktop is running.</strong><br>
+        Download from <em>docker.com</em> if not installed. Verify with:
+        <div class="cmd"><span class="prompt">$ </span>docker --version</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Open a terminal in the project root</strong> (<code>C:\Projects\my-project</code>).
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Build and start the container</strong> (first run downloads base images ~700 MB):
+        <div class="cmd"><span class="prompt">$ </span>docker compose up --build</div>
+        <code>--build</code> forces a rebuild of the image. Omit it on subsequent runs if code hasn't changed.
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Watch the logs.</strong> You'll see Spring Boot boot messages. When you see:
+        <div class="cmd">Started Application in X.XXX seconds</div>
+        the app is ready.
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Open the app in your browser</strong> — see the Endpoints section below.
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Stop the container</strong> (press <kbd>Ctrl+C</kbd> in the terminal, or in a new terminal):
+        <div class="cmd"><span class="prompt">$ </span>docker compose down</div>
+        <code>down</code> stops and removes the container. Your image is preserved. Use <code>docker compose stop</code> to keep the container around (faster next start).
+      </div>
+    </li>
+  </ol>
+
+  <h3>Other useful commands</h3>
+  <div class="code-block">
+    <div class="code-header"><span class="filename">Terminal</span></div>
+    <pre><span style="color:#64748b"># Run in background (detached)</span>
+docker compose up -d --build
+
+<span style="color:#64748b"># View logs from a detached container</span>
+docker logs -f springboot-rest-api
+
+<span style="color:#64748b"># Open a shell inside the running container</span>
+docker exec -it springboot-rest-api sh
+
+<span style="color:#64748b"># Rebuild image from scratch (no cache)</span>
+docker compose build --no-cache
+
+<span style="color:#64748b"># Stop + remove container AND image</span>
+docker compose down --rmi all</pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ URLS -->
+<section id="urls">
+  <h2><span class="icon" style="background:var(--purple-lt);color:var(--purple)">🔗</span> Available Endpoints (once running)</h2>
+
+  <table class="ann-table">
+    <thead>
+      <tr><th>What</th><th>URL</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>REST API</td>
+        <td><span class="pill url">http://localhost:8080/api/users</span></td>
+        <td class="explain">Main API — CRUD operations for users</td>
+      </tr>
+      <tr>
+        <td>Swagger UI</td>
+        <td><span class="pill url">http://localhost:8080/swagger-ui.html</span></td>
+        <td class="explain">Interactive API docs — test endpoints in the browser</td>
+      </tr>
+      <tr>
+        <td>OpenAPI JSON</td>
+        <td><span class="pill url">http://localhost:8080/api-docs</span></td>
+        <td class="explain">Machine-readable OpenAPI 3 spec (also used by health check)</td>
+      </tr>
+      <tr>
+        <td>H2 Console</td>
+        <td><span class="pill url">http://localhost:8080/h2-console</span></td>
+        <td class="explain">In-browser SQL client for the in-memory database</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>H2 is in-memory — data is lost on restart</strong>
+    Every time the container stops, the database is wiped. This is fine for development. To persist data between restarts you would switch to a PostgreSQL or MySQL container and add a Docker volume.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ CHEAT SHEET -->
+<section id="cheatsheet">
+  <h2><span class="icon" style="background:var(--orange-lt);color:var(--orange)">📋</span> Docker Concepts Cheat Sheet</h2>
+
+  <table class="ann-table">
+    <thead>
+      <tr><th>Term</th><th>Analogy</th><th>In this project</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Image</strong></td>
+        <td>A class / blueprint</td>
+        <td class="explain">The built artefact containing the JRE + your JAR. Created by <code>docker build</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Container</strong></td>
+        <td>An instance / running object</td>
+        <td class="explain">A running copy of the image. Each <code>docker run</code> / <code>compose up</code> creates a new one.</td>
+      </tr>
+      <tr>
+        <td><strong>Layer</strong></td>
+        <td>Git commit</td>
+        <td class="explain">Each <code>RUN</code>/<code>COPY</code> in a Dockerfile creates a cached layer. Unchanged layers are reused, speeding up builds.</td>
+      </tr>
+      <tr>
+        <td><strong>Multi-stage build</strong></td>
+        <td>CI pipeline with separate build + deploy steps</td>
+        <td class="explain">Stage 1 compiles with Maven; Stage 2 runs with just JRE. Only Stage 2 becomes the final image.</td>
+      </tr>
+      <tr>
+        <td><strong>Build context</strong></td>
+        <td>The files you hand to the builder</td>
+        <td class="explain">Everything in the project directory sent to Docker daemon. <code>.dockerignore</code> trims it.</td>
+      </tr>
+      <tr>
+        <td><strong>Port mapping</strong></td>
+        <td>Port forwarding on a router</td>
+        <td class="explain"><code>8080:8080</code> routes traffic from your laptop's port 8080 into the container's port 8080.</td>
+      </tr>
+      <tr>
+        <td><strong>Health check</strong></td>
+        <td>Kubernetes liveness probe</td>
+        <td class="explain">Docker periodically pings <code>/api-docs</code>; marks container unhealthy if it fails 3× in a row.</td>
+      </tr>
+      <tr>
+        <td><strong>ENTRYPOINT</strong></td>
+        <td>The main() method</td>
+        <td class="explain">Command Docker runs when the container starts. Cannot be overridden without <code>--entrypoint</code> flag.</td>
+      </tr>
+      <tr>
+        <td><strong>Volume</strong></td>
+        <td>Shared drive / mount</td>
+        <td class="explain">Not used here (H2 is in-memory). Would be needed to persist a database across container restarts.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  Spring Boot REST API · Docker Integration Guide · Generated 2026-05-19
+</footer>
+
+</body>
+</html>
